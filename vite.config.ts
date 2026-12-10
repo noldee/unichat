@@ -1,6 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import type { IncomingMessage, ServerResponse } from "node:http";
+import tailwindcss from "@tailwindcss/vite";
 
 function localApi(): Plugin {
   type Next = () => void;
@@ -54,5 +55,5 @@ function localApi(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), localApi()],
+  plugins: [react(), localApi(), tailwindcss()],
 });
