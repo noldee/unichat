@@ -2,17 +2,12 @@ import { randomUUID } from "node:crypto";
 import { StreamError } from "@stream-io/node-sdk";
 import { authenticatedPost, HttpError, readJson } from "../server/http.ts";
 import { streamAdmin } from "../server/services.ts";
+import { videoPermissionIssues } from "../server/videoPermissions.ts";
 
 const maxMembers = 25;
 const ringTimeout = 30_000;
 // Stream allows three additional seconds for a late answer to reach the coordinator.
 const missedCallTimeout = ringTimeout + 3_000;
-const privatePermissions = [
-  "*", "create-call", "read-call", "join-call", "join-backstage", "join-ended-call", "end-call",
-  "update-call", "update-call-settings", "update-call-member", "remove-call-member",
-  "update-call-permissions", "kick-user", "block-users", "mute-users",
-];
-
 async function streamCallStep<T>(step: "lookup" | "type" | "create", operation: Promise<T>): Promise<T> {
   try {
     return await operation;
@@ -74,10 +69,9 @@ export default authenticatedPost(async (request, user) => {
   if (members.length < 2) throw new HttpError(400, "Necesitas al menos otro participante para llamar.");
 
   const { grants } = await streamCallStep("type", stream.video.getCallType({ name: callType }));
-  if (["user", "guest", "anonymous"].some((role) =>
-    grants[role]?.some((permission) => privatePermissions.includes(permission))) ||
-      !["read-call", "join-call", "send-audio", "send-video"].every((permission) => grants.call_member?.includes(permission))) {
-    throw new HttpError(503, "El tipo de llamada en Stream debe estar restringido a sus participantes.");
+  const issues = videoPermissionIssues(grants);
+  if (issues.length) {
+    throw new HttpError(503, `Revisa los permisos del tipo de llamada. ${issues.join(". ")}.`);
   }
 
   const id = randomUUID();

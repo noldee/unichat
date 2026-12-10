@@ -50,6 +50,8 @@ Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream 
 
 `/api/call` verifica la sesión, la membresía en el chat y los permisos del tipo antes de crear la llamada. Admite hasta 25 miembros activos en chats privados y grupos. Stream gestiona la señalización, los estados de llamada y el transporte de audio y video. Cada intento crea una llamada de un solo uso. El tono termina al aceptar, rechazar, cancelar o agotar los 30 segundos de espera. Una vez conectada, el panel indica los participantes y el tiempo transcurrido.
 
+Para revisar los permisos del tipo que tienes en `.env.local`, ejecuta `pnpm video:permissions`. El comando muestra qué permisos sobran o faltan. Si el tipo es personalizado y quieres aplicar esos cambios, ejecuta `pnpm video:permissions --apply`. Solo modifica los permisos necesarios del tipo configurado y vuelve a consultarlos para verificar el resultado. Ambas operaciones usan las claves de servidor sin imprimirlas.
+
 ### GIPHY (opcional)
 
 Crea una clave web en [GIPHY Developers](https://developers.giphy.com/dashboard/) y guárdala como `VITE_GIPHY_API_KEY`. Esta clave es pública. El navegador consulta la API oficial directamente con clasificación PG, muestra su marca de atribución y adjunta el GIF al borrador del chat o hilo. UniChat pasa el término de búsqueda a GIPHY sin enviar datos de sesión de Firebase.
