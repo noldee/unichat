@@ -3,3 +3,5 @@ allowBuilds:
   protobufjs: true
   stream-chat: false
   stream-chat-react: false
+patchedDependencies:
+  jwks-rsa@4.1.0: patches/jwks-rsa@4.1.0.patch
