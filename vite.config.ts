@@ -25,7 +25,7 @@ function localApi(): Plugin {
     configResolved({ command, envDir, mode }) {
       if (command !== "serve") return;
       for (const [key, value] of Object.entries(loadEnv(mode, envDir, [
-        "FIREBASE_", "STREAM_", "CLOUDINARY_", "VITE_STREAM_",
+        "FIREBASE_", "STREAM_", "CLOUDINARY_", "VITE_FIREBASE_PROJECT_ID", "VITE_STREAM_",
       ]))) {
         process.env[key] ??= value;
       }
