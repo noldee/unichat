@@ -21,5 +21,6 @@ export default authenticatedPost(async (_request, user) => {
   return {
     token: stream.generateUserToken({ user_id: user.uid, validity_in_seconds: 60 * 60 }),
     avatarUpload: hasAvatarUpload(),
+    videoCallType: process.env.STREAM_VIDEO_CALL_TYPE || undefined,
   };
 });

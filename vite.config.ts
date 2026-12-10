@@ -8,6 +8,7 @@ function localApi(): Plugin {
   const handlers = {
     "/api/session": () => import("./api/session.ts"),
     "/api/avatar": () => import("./api/avatar.ts"),
+    "/api/call": () => import("./api/call.ts"),
   };
 
   function middleware(
@@ -39,6 +40,7 @@ function localApi(): Plugin {
           "FIREBASE_",
           "STREAM_",
           "CLOUDINARY_",
+          "VITE_FIREBASE_PROJECT_ID",
           "VITE_STREAM_",
         ]),
       )) {

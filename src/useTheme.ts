@@ -1,16 +1,14 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { useAppStore, writePreference } from "./state/appStore";
 
 export function useTheme() {
-  const [theme, setTheme] = useState<"light" | "dark">(() => {
-    const saved = localStorage.getItem("unichat.theme");
-    if (saved === "light" || saved === "dark") return saved;
-    return matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-  });
+  const theme = useAppStore((state) => state.theme);
+  const toggleTheme = useAppStore((state) => state.toggleTheme);
 
   useEffect(() => {
     document.documentElement.dataset.theme = theme;
-    localStorage.setItem("unichat.theme", theme);
+    writePreference("unichat.theme", theme);
   }, [theme]);
 
-  return { theme, toggleTheme: () => setTheme((value) => (value === "light" ? "dark" : "light")) };
+  return { theme, toggleTheme };
 }

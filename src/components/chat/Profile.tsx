@@ -40,7 +40,7 @@ export function Profile({
     <ChatDialog title="Tu perfil" close={close}>
       <div className="profile-summary">
         <Avatar size="2xl" imageUrl={image} userName={name} />
-        <div><strong>{name}</strong><small>{user.email}</small></div>
+        <strong>{name}</strong>
       </div>
       {uploadEnabled && <form className="dialog-form" onSubmit={(event) => void upload(event)}>
         <label>Nueva foto de perfil

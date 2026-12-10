@@ -57,14 +57,10 @@ h1, h2, p { margin: 0; }
   padding: clamp(24px, 4.4vw, 68px);
 }
 .login-header, .inbox-brand, .inbox-title, .dialog-header, .details-header, .inbox-footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
+  @apply flex items-center justify-between;
 }
 .brand {
-  display: inline-flex;
-  gap: 10px;
-  align-items: center;
+  @apply inline-flex items-center gap-2.5;
   color: var(--text);
   font-size: 1.28rem;
   font-weight: 750;
@@ -85,11 +81,7 @@ h1, h2, p { margin: 0; }
 .brand-icon svg { width: 22px; height: 22px; }
 .icon-button {
   flex: none;
-  display: inline-grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border: 0;
+  @apply inline-grid size-10 place-items-center border-0;
   border-radius: 11px;
   background: transparent;
   color: var(--muted);
@@ -197,13 +189,9 @@ h1, h2, p { margin: 0; }
   --str-chat__background-utility-selected: var(--soft);
 }
 .workspace {
-  position: relative;
-  display: flex;
-  height: 100dvh;
-  min-height: 0;
+  @apply relative flex h-dvh min-h-0 overflow-hidden;
   color: var(--text);
   background: var(--canvas);
-  overflow: hidden;
 }
 .inbox {
   flex: 0 0 clamp(286px, 27vw, 340px);
@@ -346,7 +334,7 @@ h1, h2, p { margin: 0; }
 .app-dialog::backdrop { background: #1510218a; }
 .dialog-header { gap: 8px; margin-bottom: 15px; }
 .dialog-header h2 { font-size: 1.14rem; }
-.dialog-form { display: flex; flex-direction: column; gap: 12px; }
+.dialog-form { @apply flex flex-col gap-3; }
 .dialog-form label { display: grid; gap: 6px; font-size: .88rem; font-weight: 650; }
 .dialog-form input {
   width: 100%;
@@ -440,4 +428,48 @@ h1, h2, p { margin: 0; }
   .conversation-detail { width: 100%; }
   .workspace[data-details="true"] .conversation,
   .workspace[data-thread="true"] .conversation { visibility: hidden; }
+}
+
+/* Keep a visible grab target without arrow buttons in browsers that render them. */
+html {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 50%, transparent) transparent;
+}
+.unichat :where(*), .app-dialog, .app-dialog :where(*) {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--muted) 50%, transparent) transparent;
+}
+::-webkit-scrollbar { width: 7px; height: 7px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--muted) 50%, transparent);
+  border-radius: 10px;
+}
+::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+
+.gif-toggle { width: 34px; height: 34px; }
+.gif-result {
+  min-height: 80px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--soft);
+  overflow: hidden;
+}
+.gif-result img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.giphy-attribution { display: block; width: 132px; height: auto; }
+
+.app-dialog.call-dialog { width: min(680px, calc(100% - 24px)); }
+.call-layout {
+  min-height: 210px;
+  height: min(50dvh, 410px);
+  color: white;
+  background: #1c1726;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.call-end { color: var(--error); }
+@media (max-width: 470px) {
+  .conversation-header .icon-button { width: 32px; height: 36px; }
+  .unichat .conversation-header .str-chat__channel-header { padding-inline: 6px; gap: 7px; }
+  .gif-toggle { width: 30px; }
 }

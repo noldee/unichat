@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@stream-io/node-sdk": "^0.9.8",
+    "@stream-io/video-react-sdk": "^1.47.1",
     "@tailwindcss/vite": "^4.3.5",
     "cloudinary": "^2.11.0",
     "firebase": "^13.4.0",
@@ -22,7 +23,8 @@
     "react-router-dom": "^7.18.7",
     "stream-chat": "^10.6.0",
     "stream-chat-react": "^15.1.0",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zustand": "^5.1.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
