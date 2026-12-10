@@ -1,78 +1,65 @@
-# React + TypeScript + Vite
+# UniChat
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Mensajería en tiempo real con React, TypeScript, Vite y React Router. Firebase Authentication identifica a los usuarios y Stream almacena las conversaciones, controla el acceso y proporciona la interfaz de mensajería. Cloudinary se integra opcionalmente para las fotos de perfil.
 
-Currently, two official plugins are available:
+## Desarrollo local
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Requiere Node.js 24 y pnpm 11.25.0.
 
-## React Compiler
-
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
-
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
-
-## Expanding the ESLint configuration
-
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
-
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
+```sh
+pnpm install --frozen-lockfile
+cp .env.example .env.local
+pnpm dev
 ```
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Completa `.env.local` antes de iniciar sesión. Vite sirve el frontend y ejecuta localmente las mismas funciones `/api/session` y `/api/avatar` que se despliegan en Vercel. `pnpm preview` sirve el build local con esas funciones. Un cambio en una variable `VITE_*` requiere recompilar el frontend de producción.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+### Firebase Authentication
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+1. Crea o selecciona el proyecto de Firebase y registra una aplicación web.
+2. Habilita Google en **Authentication → Sign-in method**.
+3. Autoriza los dominios de acceso en **Authentication → Settings → Authorized domains**. Incluye `localhost` para desarrollo y los dominios de Vercel que usen el acceso con Google.
+4. Copia la configuración web en `VITE_FIREBASE_*`. Configura `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL` y `FIREBASE_PRIVATE_KEY` a partir de una cuenta de servicio del mismo proyecto. Para la clave privada puedes usar un valor PEM entre comillas o representar los saltos de línea como `\n`.
 
+La sesión se conserva en el navegador. La función `/api/session` valida el token de Firebase, incluidas su revocación y la cuenta deshabilitada, y acepta sesiones del proveedor Google. Usa el UID verificado como ID de Stream, sincroniza el nombre, importa la foto de Google para perfiles sin imagen y emite un token de Stream con una hora de vigencia. El cliente obtiene otro token mediante el mismo endpoint cuando Stream lo necesita.
+
+### Stream Chat
+
+Configura `STREAM_API_KEY` y `VITE_STREAM_API_KEY` con la misma clave pública, y `STREAM_API_SECRET` solo en el servidor. Mantén habilitada la verificación de tokens y las comprobaciones de permisos en el Dashboard. En ambos tipos de canal habilita los indicadores de escritura, las confirmaciones de lectura, búsqueda, respuestas en hilo, citas, reacciones y subida de adjuntos.
+
+| Tipo | Uso | Permisos de canal |
+| --- | --- | --- |
+| `messaging` | Conversaciones privadas con ID derivado de los dos miembros | Lectura y envío limitados a miembros. Retira el permiso `update-channel-members-owner` del rol global `user` y restringe `update-channel-members` a administradores de la app. |
+| `team` | Grupos con un ID propio | Lectura y envío limitados a miembros. Otorga `update-channel-members-owner` a `user` para que el creador gestione su grupo, y `update-channel-members` a `channel_moderator` para los moderadores asignados. |
+
+Permite a `user` buscar usuarios y crear canales de estos tipos. En ambos, limita la edición y eliminación de mensajes para usuarios normales a mensajes propios. Evita los permisos globales de lectura, incorporación o administración que puedan ampliar estos permisos. Las capacidades de Stream determinan las acciones visibles en la interfaz. La configuración de canales y permisos reside en Stream, por lo que conviene verificarla con cuentas de prueba antes de publicar.
+
+Los usuarios aparecen en las búsquedas una vez que se han conectado a UniChat. Busca a una persona por su nombre o abre una conversación existente. El panel de información permite consultar perfiles, participantes, archivos y contenido multimedia. Para probar mensajes entre usuarios, usa dos perfiles de navegador con cuentas distintas.
+
+### Cloudinary (opcional)
+
+Crea un **upload preset firmado** para imágenes y configura las cuatro variables `CLOUDINARY_*` de `.env.example`. El perfil ofrece la opción de subir una foto cuando la integración está configurada.
+
+`/api/avatar` acepta imágenes JPG, PNG y WebP de hasta 2 MB. Verifica la sesión, limita el cuerpo de la solicitud y firma la subida a través del SDK de Cloudinary en el servidor. Guarda la imagen en un identificador asociado al UID y publica en Stream una URL de entrega versionada con recorte automático a 192 × 192, formato y calidad adaptativos. Los archivos enviados en mensajes usan el almacenamiento nativo de Stream.
+
+## Verificación y despliegue
+
+```sh
+pnpm typecheck
+pnpm lint
+pnpm build
 ```
+
+1. Importa el repositorio en Vercel, selecciona Vite y configura Node.js 24. Activa Corepack con la variable `ENABLE_EXPERIMENTAL_COREPACK=1` para que Vercel use la versión de pnpm de `packageManager`. El build ejecuta `pnpm build` y publica `dist/`.
+2. Carga las variables de `.env.example` en **Settings → Environment Variables** para los entornos que correspondan. Solo las variables `VITE_*` se incluyen en el build público. Guarda los secretos de Firebase Admin, Stream y Cloudinary como variables de servidor.
+3. Despliega la rama deseada, añade el dominio resultante a Firebase y prueba el inicio de sesión y la recarga de `/chats`. La reescritura de Vercel para esta ruta conserva las funciones bajo `/api`.
+4. Comprueba con dos cuentas la presencia, los no leídos, las confirmaciones de lectura y el intercambio de mensajes y adjuntos. Crea un grupo, añade y quita participantes con la cuenta creadora y verifica que un usuario ajeno no pueda leerlo. Si habilitaste Cloudinary, cambia la foto y comprueba que se conserva al volver a iniciar sesión.
+
+## Referencias
+
+- [Stream Chat React 15.1.0 y ejemplo oficial](https://github.com/GetStream/stream-chat-react/tree/v15.1.0/examples/vite)
+- [SDK JavaScript de Stream y sus permisos de canal](https://getstream.io/chat/docs/javascript/chat-permission-policies/)
+- [SDK de servidor de Stream](https://github.com/GetStream/stream-node)
+- [Verificación de ID tokens de Firebase](https://firebase.google.com/docs/auth/admin/verify-id-tokens)
+- [Firmas de Cloudinary](https://cloudinary.com/documentation/authentication_signatures)
+- [Runtime Node.js de Vercel](https://vercel.com/docs/functions/runtimes/node-js)
