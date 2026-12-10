@@ -38,7 +38,7 @@ Los usuarios aparecen en las búsquedas una vez que se han conectado a UniChat. 
 
 ### Notas de voz y sonidos
 
-Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream Chat en conversaciones e hilos. Habilita la subida de adjuntos en los tipos de canal. El micrófono necesita permiso y un contexto seguro (HTTPS o `localhost`).
+Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream Chat en conversaciones e hilos. Habilita la subida de adjuntos en los tipos de canal. El micrófono necesita permiso y un contexto seguro (HTTPS o `localhost`). Las notas nuevas usan MP3 (`.mp3`, `audio/mpeg`) o M4A (`.m4a`, `audio/mp4`) según el navegador. Si configuraste una lista de formatos permitidos en los ajustes de subida de archivos de Stream Chat, incluye ambas extensiones y tipos MIME. Una nota seleccionada se adjunta al borrador y se envía con **Enviar**.
 
 `src/assets/notification.mp3` se reproduce al recibir un mensaje de otro usuario, salvo si es silencioso o su conversación está silenciada. `src/assets/llamada.mp3` se repite mientras Stream informa que la llamada está sonando. El botón de sonido de la barra lateral guarda la preferencia. Los navegadores pueden bloquear el audio hasta el primer clic y mientras la página está suspendida.
 
