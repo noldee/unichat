@@ -1,6 +1,6 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { DecodedIdToken } from "firebase-admin/auth";
-import { firebaseAdmin } from "./services.ts";
+import { ConfigurationError, firebaseAdmin } from "./services.ts";
 
 export class HttpError extends Error {
   readonly status: number;
@@ -19,6 +19,7 @@ export function authenticatedPost(
     response.setHeader("Content-Type", "application/json; charset=utf-8");
     response.setHeader("X-Content-Type-Options", "nosniff");
 
+    let stage = "Firebase Authentication";
     try {
       if (request.method !== "POST") {
         response.setHeader("Allow", "POST");
@@ -42,6 +43,7 @@ export function authenticatedPost(
         throw new HttpError(403, "La sesión debe iniciarse con Google.");
       }
 
+      stage = "Stream o Cloudinary";
       const result = await operation(request, user);
       response.end(JSON.stringify(result));
     } catch (error) {
@@ -51,9 +53,21 @@ export function authenticatedPost(
         return;
       }
 
-      // Never log request headers, provider payloads, credentials or user tokens.
+      if (error instanceof ConfigurationError) {
+        console.error("Configuración de UniChat incompleta:", error.message);
+        response.statusCode = 503;
+        response.end(JSON.stringify({
+          error: process.env.NODE_ENV === "development"
+            ? error.message
+            : "El servicio no está disponible. Vuelve a intentarlo.",
+        }));
+        return;
+      }
+
+      // Third-party errors can contain request data. Report only their code and the stage.
       const code = (error as { code?: unknown } | null)?.code;
-      console.error("UniChat API request failed", typeof code === "string" && /^[\w/-]+$/.test(code) ? code : undefined);
+      const safeCode = typeof code === "number" || (typeof code === "string" && /^[\w/-]+$/.test(code));
+      console.error(`UniChat no pudo completar la solicitud en ${stage}.`, ...(safeCode ? [code] : []));
       response.statusCode = 500;
       response.end(JSON.stringify({ error: "El servicio no está disponible. Vuelve a intentarlo." }));
     }
