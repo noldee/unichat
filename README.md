@@ -38,7 +38,7 @@ Los usuarios aparecen en las búsquedas una vez que se han conectado a UniChat. 
 
 ### Notas de voz y sonidos
 
-Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream Chat en conversaciones e hilos. Habilita la subida de adjuntos en los tipos de canal. El micrófono necesita permiso y un contexto seguro (HTTPS o `localhost`).
+Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream Chat en conversaciones e hilos. Habilita la subida de adjuntos en los tipos de canal. El micrófono necesita permiso y un contexto seguro (HTTPS o `localhost`). Las notas nuevas usan MP3 (`.mp3`, `audio/mpeg`) o M4A (`.m4a`, `audio/mp4`) según el navegador. Si configuraste una lista de formatos permitidos en los ajustes de subida de archivos de Stream Chat, incluye ambas extensiones y tipos MIME. Una nota seleccionada se adjunta al borrador y se envía con **Enviar**.
 
 `src/assets/notification.mp3` se reproduce al recibir un mensaje de otro usuario, salvo si es silencioso o su conversación está silenciada. `src/assets/llamada.mp3` se repite mientras Stream informa que la llamada está sonando. El botón de sonido de la barra lateral guarda la preferencia. Los navegadores pueden bloquear el audio hasta el primer clic y mientras la página está suspendida.
 
@@ -46,7 +46,7 @@ Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream 
 
 1. Habilita **Stream Video** en la misma aplicación de Stream. Crea un tipo de llamada privado, por ejemplo `unichat_private`, y pon su nombre exacto en `STREAM_VIDEO_CALL_TYPE`. Activa el envío de audio y video en ese tipo.
 2. En los permisos del tipo, concede `read-call`, `join-call`, `send-audio` y `send-video` al rol `call_member`. Quita de los roles generales `user`, `guest` y `anonymous` los permisos de crear, leer, unirse, administrar miembros o modificar llamadas. Mantén el rol de administrador de Stream para las operaciones del servidor. Activa la validación de tokens. Consulta [los tipos de llamada de Stream](https://getstream.io/video/docs/react/guides/configuring-call-types/).
-3. Reinicia el servidor local o despliega de nuevo. Desde dos navegadores, prueba aceptar, rechazar y cancelar una llamada. Prueba también dejar una sin respuesta y comprueba el corte a los 30 segundos.
+3. Guarda el tipo en el Dashboard antes de configurarlo en `.env.local`. La variable identifica un tipo que ya existe en Stream. Reinicia el servidor local o despliega de nuevo. Desde dos navegadores, prueba aceptar, rechazar y cancelar una llamada. Prueba también dejar una sin respuesta y comprueba el corte a los 30 segundos.
 
 `/api/call` verifica la sesión, la membresía en el chat y los permisos del tipo antes de crear la llamada. Admite hasta 25 miembros activos en chats privados y grupos. Stream gestiona la señalización, los estados de llamada y el transporte de audio y video. Cada intento crea una llamada de un solo uso. El tono termina al aceptar, rechazar, cancelar o agotar los 30 segundos de espera. Una vez conectada, el panel indica los participantes y el tiempo transcurrido.
 
