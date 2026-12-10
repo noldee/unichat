@@ -1,3 +1,5 @@
+import type { CallSettingsRequest, CallSettingsResponse } from "@stream-io/node-sdk";
+
 type Grants = Record<string, string[]>;
 
 const generalRoles = ["user", "guest", "anonymous"];
@@ -26,5 +28,32 @@ export function privateVideoGrants(grants: Grants): Grants {
       (grants[role] ?? []).filter((permission) => !privatePermissions.includes(permission)),
     ])),
     call_member: [...new Set([...(grants.call_member ?? []), ...memberPermissions])],
+  };
+}
+
+const ring = {
+  auto_cancel_timeout_ms: 30_000,
+  incoming_call_timeout_ms: 30_000,
+  missed_call_timeout_ms: 33_000,
+};
+
+export function videoTypeSettingsIssues(settings: CallSettingsResponse) {
+  const issues: string[] = [];
+  if (settings.video.camera_default_on !== false) issues.push("la cámara debe iniciar apagada");
+  if (!settings.video.enabled) issues.push("el tipo debe admitir video");
+  if (settings.lifecycle?.mode !== "single_use") issues.push("el ciclo de vida debe ser de un solo uso");
+  if (settings.ring.auto_cancel_timeout_ms !== ring.auto_cancel_timeout_ms ||
+      settings.ring.incoming_call_timeout_ms !== ring.incoming_call_timeout_ms ||
+      settings.ring.missed_call_timeout_ms !== ring.missed_call_timeout_ms) {
+    issues.push("el tiempo de timbrado debe ser de 30 segundos");
+  }
+  return issues;
+}
+
+export function privateVideoSettings(settings: CallSettingsResponse): CallSettingsRequest {
+  return {
+    video: { ...settings.video, enabled: true, camera_default_on: false },
+    lifecycle: { mode: "single_use" },
+    ring: { ...settings.ring, ...ring },
   };
 }

@@ -154,7 +154,11 @@ export default function VideoCalls({ videoCallType, user }: VideoProps) {
   useEffect(() => {
     if (!streamApiKey) return;
     const controller = new AbortController();
-    const client = new StreamVideoClient(streamApiKey, { logger: () => undefined, rejectCallWhenBusy: true });
+    const client = new StreamVideoClient(streamApiKey, {
+      logger: () => undefined,
+      rejectCallWhenBusy: true,
+      devicePersistence: { enabled: false },
+    });
     const tokenProvider = () => sessionRequest<{ token: string }>(user, "/api/session", { signal: controller.signal })
       .then((session) => session.token);
     void client.connectUser({ id: user.uid }, tokenProvider).then(() => {

@@ -2,12 +2,10 @@ import { randomUUID } from "node:crypto";
 import { StreamError } from "@stream-io/node-sdk";
 import { authenticatedPost, HttpError, readJson } from "../server/http.ts";
 import { streamAdmin } from "../server/services.ts";
-import { videoPermissionIssues } from "../server/videoPermissions.ts";
+import { videoPermissionIssues, videoTypeSettingsIssues } from "../server/videoPermissions.ts";
 
 const maxMembers = 25;
-const ringTimeout = 30_000;
-// Stream allows three additional seconds for a late answer to reach the coordinator.
-const missedCallTimeout = ringTimeout + 3_000;
+
 async function streamCallStep<T>(step: "lookup" | "type" | "create", operation: Promise<T>): Promise<T> {
   try {
     return await operation;
@@ -16,10 +14,12 @@ async function streamCallStep<T>(step: "lookup" | "type" | "create", operation: 
 
     // Provider messages and field values may contain user data.
     const status = error.metadata.responseCode;
+    const rejectedFields = Object.keys(error.apiError?.exception_fields ?? {}).flatMap((field) =>
+      field.split(/[.[\]]/));
+    const fields = ["id", "type", "created_by_id", "members", "custom", "video", "ring", "settings_override"]
+      .filter((field) => rejectedFields.includes(field));
     console.error("Stream rechazó una operación de llamada.", {
-      step,
-      status,
-      code: error.code,
+      step, status, code: error.code, fields, requestId: error.metadata.clientRequestId,
     });
 
     if (step === "type" && (status === 404 || error.code === 4)) {
@@ -32,7 +32,7 @@ async function streamCallStep<T>(step: "lookup" | "type" | "create", operation: 
     const messages = {
       lookup: "Stream no pudo consultar a los participantes de este chat.",
       type: "Stream no pudo comprobar los permisos del tipo de llamada.",
-      create: "Stream no pudo crear la llamada con este tipo. Revisa su configuración de audio, video y timbrado.",
+      create: "Stream rechazó la creación de la llamada. Revisa el registro de /api/call para identificar el motivo.",
     };
     throw new HttpError(502, messages[step]);
   }
@@ -68,10 +68,18 @@ export default authenticatedPost(async (request, user) => {
     member.user_id && !member.banned && !member.deleted_at ? [{ user_id: member.user_id }] : []);
   if (members.length < 2) throw new HttpError(400, "Necesitas al menos otro participante para llamar.");
 
-  const { grants } = await streamCallStep("type", stream.video.getCallType({ name: callType }));
+  const { grants, settings } = await streamCallStep("type", stream.video.getCallType({ name: callType }));
   const issues = videoPermissionIssues(grants);
   if (issues.length) {
     throw new HttpError(503, `Revisa los permisos del tipo de llamada. ${issues.join(". ")}.`);
+  }
+
+  if (settings.encryption?.mode === "auto-on") {
+    throw new HttpError(503, "El tipo exige cifrado de extremo a extremo automático. Usa el modo Enabled en Stream para este cliente.");
+  }
+  const settingsIssues = videoTypeSettingsIssues(settings);
+  if (settingsIssues.length) {
+    throw new HttpError(503, "Actualiza los ajustes de llamada una vez con pnpm video:permissions --apply y vuelve a intentar.");
   }
 
   const id = randomUUID();
@@ -80,16 +88,6 @@ export default authenticatedPost(async (request, user) => {
       created_by_id: user.uid,
       members,
       custom: { unichat_video: video },
-      settings_override: {
-        lifecycle: { mode: "single_use" },
-        audio: { default_device: "speaker", mic_default_on: true },
-        video: { enabled: video, camera_default_on: video },
-        ring: {
-          auto_cancel_timeout_ms: ringTimeout,
-          incoming_call_timeout_ms: ringTimeout,
-          missed_call_timeout_ms: missedCallTimeout,
-        },
-      },
     },
   }));
   return { type: callType, id };
