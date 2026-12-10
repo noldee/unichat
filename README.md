@@ -1,6 +1,6 @@
 # UniChat
 
-Mensajería en tiempo real con React, TypeScript, Vite y React Router. Firebase Authentication identifica a los usuarios y Stream almacena las conversaciones, controla el acceso y proporciona la interfaz de mensajería. Cloudinary se integra opcionalmente para las fotos de perfil.
+Mensajería en tiempo real con React, TypeScript, Vite y React Router. Firebase Authentication identifica a los usuarios y Stream almacena las conversaciones, controla el acceso y proporciona la interfaz de mensajería. Zustand coordina la sesión y las preferencias de interfaz. Tailwind CSS complementa los estilos oficiales de Stream. Cloudinary, GIPHY y Stream Video se configuran por separado.
 
 ## Desarrollo local
 
@@ -12,7 +12,7 @@ cp .env.example .env.local
 pnpm dev
 ```
 
-Completa `.env.local` antes de iniciar sesión. Vite sirve el frontend y ejecuta localmente las mismas funciones `/api/session` y `/api/avatar` que se despliegan en Vercel. `pnpm preview` sirve el build local con esas funciones. Un cambio en una variable `VITE_*` requiere recompilar el frontend de producción.
+Completa `.env.local` antes de iniciar sesión. Vite sirve el frontend y ejecuta localmente las mismas funciones `/api/session`, `/api/avatar` y `/api/call` que se despliegan en Vercel. `pnpm preview` sirve el build local con esas funciones. Un cambio en una variable `VITE_*` requiere recompilar el frontend de producción.
 
 ### Firebase Authentication
 
@@ -36,11 +36,33 @@ Permite a `user` buscar usuarios y crear canales de estos tipos. En ambos, limit
 
 Los usuarios aparecen en las búsquedas una vez que se han conectado a UniChat. Busca a una persona por su nombre o abre una conversación existente. El panel de información permite consultar perfiles, participantes, archivos y contenido multimedia. Para probar mensajes entre usuarios, usa dos perfiles de navegador con cuentas distintas.
 
+### Notas de voz y sonidos
+
+Las notas de voz usan el grabador, la vista previa y la subida nativa de Stream Chat en conversaciones e hilos. Habilita la subida de adjuntos en los tipos de canal. El micrófono necesita permiso y un contexto seguro (HTTPS o `localhost`).
+
+`src/assets/notification.mp3` se reproduce al recibir un mensaje de otro usuario, salvo si es silencioso o su conversación está silenciada. `src/assets/llamada.mp3` se repite mientras Stream informa que la llamada está sonando. El botón de sonido de la barra lateral guarda la preferencia. Los navegadores pueden bloquear el audio hasta el primer clic y mientras la página está suspendida.
+
+### Stream Video (opcional)
+
+1. Habilita **Stream Video** en la misma aplicación de Stream. Crea un tipo de llamada privado, por ejemplo `unichat_private`, y pon su nombre exacto en `STREAM_VIDEO_CALL_TYPE`. Activa el envío de audio y video en ese tipo.
+2. En los permisos del tipo, concede `read-call`, `join-call`, `send-audio` y `send-video` al rol `call_member`. Quita de los roles generales `user`, `guest` y `anonymous` los permisos de crear, leer, unirse, administrar miembros o modificar llamadas. Mantén el rol de administrador de Stream para las operaciones del servidor. Activa la validación de tokens. Consulta [los tipos de llamada de Stream](https://getstream.io/video/docs/react/guides/configuring-call-types/).
+3. Reinicia el servidor local o despliega de nuevo. Desde dos navegadores, prueba aceptar, rechazar y cancelar una llamada. Prueba también dejar una sin respuesta y comprueba el corte a los 30 segundos.
+
+`/api/call` verifica la sesión, la membresía en el chat y los permisos del tipo antes de crear la llamada. Admite hasta 25 miembros activos en chats privados y grupos. Stream gestiona la señalización, los estados de llamada y el transporte de audio y video. Cada intento crea una llamada de un solo uso. El tono termina al aceptar, rechazar, cancelar o agotar los 30 segundos de espera. Una vez conectada, el panel indica los participantes y el tiempo transcurrido.
+
+### GIPHY (opcional)
+
+Crea una clave web en [GIPHY Developers](https://developers.giphy.com/dashboard/) y guárdala como `VITE_GIPHY_API_KEY`. Esta clave es pública. El navegador consulta la API oficial directamente con clasificación PG, muestra su marca de atribución y adjunta el GIF al borrador del chat o hilo. UniChat pasa el término de búsqueda a GIPHY sin enviar datos de sesión de Firebase.
+
 ### Cloudinary (opcional)
 
-Crea un **upload preset firmado** para imágenes y configura las cuatro variables `CLOUDINARY_*` de `.env.example`. El perfil ofrece la opción de subir una foto cuando la integración está configurada.
+Crea un **upload preset firmado** para imágenes y configura el nombre del cloud, la API key, el API secret y el nombre del preset en `.env.example`. El perfil ofrece la opción de subir una foto cuando la integración está configurada.
 
-`/api/avatar` acepta imágenes JPG, PNG y WebP de hasta 2 MB. Verifica la sesión, limita el cuerpo de la solicitud y firma la subida a través del SDK de Cloudinary en el servidor. Guarda la imagen en un identificador asociado al UID y publica en Stream una URL de entrega versionada con recorte automático a 192 × 192, formato y calidad adaptativos. Los archivos enviados en mensajes usan el almacenamiento nativo de Stream.
+`/api/avatar` acepta imágenes JPG, PNG y WebP de hasta 2 MB. Verifica la sesión, limita el cuerpo de la solicitud y firma la subida a través del SDK de Cloudinary en el servidor. Guarda la imagen en un identificador asociado al UID y publica en Stream una URL de entrega versionada con recorte automático a 192 × 192, formato y calidad adaptativos. Las fotos nuevas aparecen en **Media Library → Folders → unichat → avatars** tras la primera subida firmada. En cuentas con carpetas dinámicas, el servidor asigna explícitamente `asset_folder`. Si tu cuenta usa carpetas fijas, configura `CLOUDINARY_FOLDER_MODE=fixed`. Los archivos enviados en mensajes usan Stream.
+
+### Seguridad del navegador
+
+El historial usa el renderizado seguro de Stream con HTML sin procesar deshabilitado. Vercel aplica una política CSP, protege contra el enmarcado y limita el acceso a cámara y micrófono al mismo origen. El frontend evita registrar respuestas de autenticación y no publica correos en la interfaz ni en los perfiles de Stream. Una persona con acceso al navegador puede inspeccionar su propia sesión. La protección depende de la sesión, los permisos y la validación en el servidor.
 
 ## Verificación y despliegue
 

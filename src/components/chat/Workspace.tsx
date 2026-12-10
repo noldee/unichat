@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import type { User } from "firebase/auth";
-import { LuArrowLeft, LuInfo, LuLogOut, LuMessageCircle, LuSquarePen } from "react-icons/lu";
+import { LuArrowLeft, LuInfo, LuLogOut, LuMessageCircle, LuPhone, LuSquarePen, LuVideo } from "react-icons/lu";
 import { ChannelPaginator, type Channel as StreamChannel, type Thread as StreamThread } from "stream-chat";
 import {
   Avatar, Channel, ChannelHeader, ChannelList, ChannelPlaceholder, DialogManagerProvider,
-  MessageComposer, MessageList, Search, Thread, ThreadHeader, WorkspaceNavigationProvider,
+  MessageList, Search, Thread, ThreadHeader, WorkspaceNavigationProvider,
   defaultWorkspaceNavigation, useChatContext, useStateStore, type WorkspaceNavigation,
 } from "stream-chat-react";
 import { ConversationDetails } from "./ConversationDetails";
@@ -13,7 +13,9 @@ import { ThemeButton } from "../ThemeButton";
 import { NewChat } from "./NewChat";
 import { Profile } from "./Profile";
 
-const composerProps = { placeholder: "Escribe un mensaje…" };
+import { ChatComposer } from "./ChatComposer";
+import { SoundButton } from "./ChatSounds";
+import { useAppStore } from "../../state/appStore";
 
 export function Workspace({
   user, theme, toggleTheme, avatarUpload, logout,
@@ -22,6 +24,7 @@ export function Workspace({
   avatarUpload: boolean; logout: () => Promise<void>;
 }) {
   const { client, channelManager } = useChatContext();
+  const dial = useAppStore((state) => state.dial);
   const [selection, setSelection] = useState<StreamChannel>();
   const [thread, setThread] = useState<StreamThread>();
   const [details, setDetails] = useState<boolean>();
@@ -77,7 +80,10 @@ export function Workspace({
           <aside className="inbox" aria-label="Conversaciones">
             <header className="inbox-brand">
               <Brand />
-              <ThemeButton theme={theme} onClick={toggleTheme} />
+              <div className="flex items-center gap-1">
+                <SoundButton />
+                <ThemeButton theme={theme} onClick={toggleTheme} />
+              </div>
             </header>
             <div className="inbox-tools">
               <div className="inbox-title">
@@ -93,7 +99,7 @@ export function Workspace({
             </div>
             <footer className="inbox-footer">
               <button type="button" className="account-button" title="Ver tu perfil" onClick={() => setDialog("profile")}>
-                <Avatar size="lg" imageUrl={displayImage} userName={displayName} />
+                <Avatar size="lg" imageUrl={displayImage} userName={displayName} aria-hidden="true" />
                 <span><strong>{displayName}</strong><small>Mi perfil</small></span>
               </button>
               <button type="button" className="icon-button" title="Cerrar sesión" aria-label="Cerrar sesión" onClick={() => void logout()}><LuLogOut /></button>
@@ -108,6 +114,14 @@ export function Workspace({
                     <LuArrowLeft />
                   </button>
                   <ChannelHeader />
+                  {dial && (
+                    <div className="flex items-center gap-0.5">
+                      <button type="button" className="icon-button" aria-label="Llamar" title="Llamar"
+                        disabled={dial.busy} onClick={() => void dial.start(channel.cid, false)}><LuPhone /></button>
+                      <button type="button" className="icon-button" aria-label="Videollamar" title="Videollamar"
+                        disabled={dial.busy} onClick={() => void dial.start(channel.cid, true)}><LuVideo /></button>
+                    </div>
+                  )}
                   <button type="button" className="icon-button details-toggle" title="Información de la conversación" aria-label="Información de la conversación" aria-controls="conversation-detail" onClick={() => {
                     const panel = document.getElementById("conversation-detail");
                     const visible = panel && getComputedStyle(panel).display !== "none";
@@ -115,8 +129,8 @@ export function Workspace({
                     setDetails(Boolean(activeThread) || !visible);
                   }}><LuInfo /></button>
                 </div>
-                <MessageList />
-                <MessageComposer additionalTextareaProps={composerProps} />
+                <MessageList unsafeHTML={false} />
+                <ChatComposer />
               </Channel>
             ) : (
               <ChannelPlaceholder className="empty-conversation">
@@ -135,8 +149,8 @@ export function Workspace({
               {activeThread ? (
                 <Thread key={activeThread.id} thread={activeThread}>
                   <ThreadHeader />
-                  <MessageList withDateSeparator={false} />
-                  <MessageComposer additionalTextareaProps={{ placeholder: "Escribe una respuesta…" }} />
+                  <MessageList withDateSeparator={false} unsafeHTML={false} />
+                  <ChatComposer inThread />
                 </Thread>
               ) : (
                 <ConversationDetails key={channelId} channel={channel} close={() => setDetails(false)} />

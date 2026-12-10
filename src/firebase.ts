@@ -1,5 +1,7 @@
-import { initializeApp } from "firebase/app";
+import { initializeApp, setLogLevel } from "firebase/app";
 import { browserLocalPersistence, initializeAuth, browserPopupRedirectResolver } from "firebase/auth";
+
+setLogLevel("silent");
 
 const firebaseConfig = {
   apiKey: import.meta.env.VITE_FIREBASE_API_KEY,

@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { v2 as cloudinary, type UploadApiResponse } from "cloudinary";
-import { authenticatedPost, HttpError } from "../server/http.ts";
+import { authenticatedPost, HttpError, readBody } from "../server/http.ts";
 import { hasAvatarUpload, requiredEnv, streamAdmin } from "../server/services.ts";
 
 const maxBytes = 2 * 1024 * 1024;
@@ -18,23 +18,7 @@ export default authenticatedPost(async (request, user) => {
   if (!supportedTypes.includes(request.headers["content-type"] ?? "")) {
     throw new HttpError(415, "Elige una imagen JPG, PNG o WebP.");
   }
-  if (Number(request.headers["content-length"]) > maxBytes) {
-    throw new HttpError(413, "La imagen debe pesar 2 MB como máximo.");
-  }
-
-  const chunks: Buffer[] = [];
-  let size = 0;
-  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
-    const buffer = Buffer.from(chunk);
-    size += buffer.length;
-    if (size > maxBytes) {
-      request.resume();
-      throw new HttpError(413, "La imagen debe pesar 2 MB como máximo.");
-    }
-    chunks.push(buffer);
-  }
-
-  const image = Buffer.concat(chunks);
+  const image = await readBody(request, maxBytes);
   if (!isSupportedImage(image)) throw new HttpError(415, "El archivo no es una imagen compatible.");
 
   const stream = streamAdmin();
@@ -47,11 +31,16 @@ export default authenticatedPost(async (request, user) => {
     signature_algorithm: "sha256",
   });
 
-  const publicId = `unichat/avatars/${createHash("sha256").update(user.uid).digest("hex")}`;
+  const folder = "unichat/avatars";
+  const publicId = `${folder}/${createHash("sha256").update(user.uid).digest("hex")}`;
   const uploaded = await new Promise<UploadApiResponse>((resolve, reject) => {
     // The Node SDK signs the upload request using the server's API secret.
     const upload = cloudinary.uploader.upload_stream({
       public_id: publicId,
+      ...(process.env.CLOUDINARY_FOLDER_MODE === "fixed" ? {} : {
+        asset_folder: folder,
+        use_asset_folder_as_public_id_prefix: false,
+      }),
       resource_type: "image",
       type: "upload",
       upload_preset: requiredEnv("CLOUDINARY_AVATAR_UPLOAD_PRESET"),

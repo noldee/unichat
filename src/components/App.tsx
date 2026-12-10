@@ -1,14 +1,16 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
-import { AuthProvider } from "../contexts/AuthContext";
-import { useAuth } from "../contexts/auth";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../firebase";
+import { useAppStore } from "../state/appStore";
 import { useTheme } from "../useTheme";
 import Login from "./Login";
 
 const Chats = lazy(() => import("./Chats"));
 
 function AppRoutes() {
-  const { user, loading } = useAuth();
+  const user = useAppStore((state) => state.user);
+  const loading = useAppStore((state) => state.loading);
   const theme = useTheme();
 
   if (loading) return <main className="app-status" role="status">Cargando sesión…</main>;
@@ -25,5 +27,14 @@ function AppRoutes() {
 }
 
 export default function App() {
-  return <BrowserRouter><AuthProvider><AppRoutes /></AuthProvider></BrowserRouter>;
+  useEffect(() => {
+    const { setSession } = useAppStore.getState();
+    const clear = () => setSession({ user: null, loading: false });
+    if (!auth) {
+      clear();
+      return;
+    }
+    return onAuthStateChanged(auth, (user) => setSession({ user, loading: false }), clear);
+  }, []);
+  return <BrowserRouter><AppRoutes /></BrowserRouter>;
 }

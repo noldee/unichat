@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { signOut, type User } from "firebase/auth";
-import { ChannelSearchSource, MessageSearchSource, SearchController, StreamChat, UserSearchSource } from "stream-chat";
-import { Chat, NotificationList } from "stream-chat-react";
+import { ChannelSearchSource, MessageSearchSource, SearchController, StreamChat, UserSearchSource, chatLoggerSystem } from "stream-chat";
+import { Chat, NotificationList, WithComponents } from "stream-chat-react";
 import "stream-chat-react/css/index.css";
 import "stream-chat-react/css/channel-detail.css";
 import { auth, streamApiKey } from "../firebase";
@@ -11,7 +11,16 @@ import { ThemeButton } from "./ThemeButton";
 import { Workspace } from "./chat/Workspace";
 import { chatI18n } from "./chat/chatI18n";
 
-type Session = { client: StreamChat; avatarUpload: boolean };
+import { gifSearchEnabled } from "../giphy";
+import { ChatSounds } from "./chat/ChatSounds";
+import { GifComposerActions } from "./chat/GifComposerActions";
+
+const VideoCalls = lazy(() => import("./chat/VideoCalls"));
+const gifOverrides = { AdditionalMessageComposerActions: GifComposerActions };
+chatLoggerSystem.configureLoggers({ default: { sink: () => undefined } });
+
+type SessionFeatures = { avatarUpload: boolean; videoCallType?: string };
+type Session = SessionFeatures & { client: StreamChat };
 
 export default function Chats({
   user, theme, toggleTheme,
@@ -24,15 +33,15 @@ export default function Chats({
     if (!streamApiKey) return;
     const client = new StreamChat(streamApiKey);
     const controller = new AbortController();
-    let avatarUpload = false;
+    let features: SessionFeatures = { avatarUpload: false };
 
     void client.connectUser({ id: user.uid }, async () => {
-      const result = await sessionRequest<{ token: string; avatarUpload: boolean }>(user, "/api/session", { signal: controller.signal });
+      const result = await sessionRequest<SessionFeatures & { token: string }>(user, "/api/session", { signal: controller.signal });
       controller.signal.throwIfAborted();
-      avatarUpload = result.avatarUpload;
+      features = { avatarUpload: result.avatarUpload, videoCallType: result.videoCallType };
       return result.token;
     }).then(() => {
-      if (!controller.signal.aborted) setSession({ client, avatarUpload });
+      if (!controller.signal.aborted) setSession({ client, ...features });
     }, (failure: unknown) => {
       if (!controller.signal.aborted) setError(failure instanceof Error ? failure.message : "No se pudo conectar con Stream.");
     });
@@ -96,7 +105,13 @@ export default function Chats({
   return (
     <div className={`unichat str-chat str-chat__theme-${theme}`}>
       <Chat client={session.client} theme={`str-chat__theme-${theme}`} i18nInstance={chatI18n} searchController={searchController}>
-        <Workspace user={user} theme={theme} toggleTheme={toggleTheme} avatarUpload={session.avatarUpload} logout={logout} />
+        <WithComponents overrides={gifSearchEnabled ? gifOverrides : {}}>
+          <Workspace user={user} theme={theme} toggleTheme={toggleTheme} avatarUpload={session.avatarUpload} logout={logout} />
+        </WithComponents>
+        <ChatSounds client={session.client} />
+        {session.videoCallType && <Suspense fallback={null}>
+          <VideoCalls user={user} videoCallType={session.videoCallType} />
+        </Suspense>}
         {logoutError && <p className="floating-error" role="alert">{logoutError}</p>}
         <NotificationList />
       </Chat>

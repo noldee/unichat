@@ -106,7 +106,7 @@ export function NewChat({
             const checked = selected.some(({ id }) => id === person.id);
             return <li key={person.id}>
               <button className="person-row" type="button" aria-pressed={checked} onClick={() => select(person)}>
-                <Avatar size="lg" userName={person.name || person.id} imageUrl={person.image} isOnline={person.online} />
+                <Avatar size="lg" userName={person.name || person.id} imageUrl={person.image} isOnline={person.online} aria-hidden="true" />
                 <span><strong>{person.name || person.id}</strong><small>{person.online ? "En línea" : "Sin conexión"}</small></span>
                 {checked && <LuCheck aria-hidden="true" />}
               </button>

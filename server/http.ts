@@ -73,3 +73,36 @@ export function authenticatedPost(
     }
   };
 }
+
+export async function readBody(request: IncomingMessage, maxBytes: number) {
+  if (Number(request.headers["content-length"]) > maxBytes) {
+    throw new HttpError(413, "La solicitud supera el tamaño permitido.");
+  }
+
+  const chunks: Buffer[] = [];
+  let size = 0;
+  for await (const chunk of request.iterator({ destroyOnReturn: false })) {
+    const buffer = Buffer.from(chunk);
+    size += buffer.length;
+    if (size > maxBytes) {
+      request.resume();
+      throw new HttpError(413, "La solicitud supera el tamaño permitido.");
+    }
+    chunks.push(buffer);
+  }
+  return Buffer.concat(chunks, size);
+}
+
+export async function readJson(request: IncomingMessage): Promise<Record<string, unknown>> {
+  if (request.headers["content-type"]?.split(";")[0].trim() !== "application/json") {
+    throw new HttpError(415, "Envía la solicitud en formato JSON.");
+  }
+  const body = await readBody(request, 2048);
+  let decoded: unknown;
+  try { decoded = JSON.parse(body.toString("utf8")); }
+  catch { throw new HttpError(400, "Solicitud inválida."); }
+  if (!decoded || typeof decoded !== "object" || Array.isArray(decoded)) {
+    throw new HttpError(400, "Solicitud inválida.");
+  }
+  return decoded as Record<string, unknown>;
+}
