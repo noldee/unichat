@@ -9,14 +9,23 @@ function localApi(): Plugin {
     "/api/avatar": () => import("./api/avatar.ts"),
   };
 
-  function middleware(request: IncomingMessage, response: ServerResponse, next: Next) {
+  function middleware(
+    request: IncomingMessage,
+    response: ServerResponse,
+    next: Next,
+  ) {
     const path = request.url?.split("?")[0];
     if (!path || !Object.hasOwn(handlers, path)) return next();
     void handlers[path as keyof typeof handlers]()
       .then(({ default: handle }) => handle(request, response))
       .catch(() => {
-        response.writeHead(500, { "Content-Type": "application/json", "Cache-Control": "no-store" });
-        response.end(JSON.stringify({ error: "El servicio no está disponible." }));
+        response.writeHead(500, {
+          "Content-Type": "application/json",
+          "Cache-Control": "no-store",
+        });
+        response.end(
+          JSON.stringify({ error: "El servicio no está disponible." }),
+        );
       });
   }
 
@@ -24,9 +33,14 @@ function localApi(): Plugin {
     name: "unichat-local-api",
     configResolved({ command, envDir, mode }) {
       if (command !== "serve") return;
-      for (const [key, value] of Object.entries(loadEnv(mode, envDir, [
-        "FIREBASE_", "STREAM_", "CLOUDINARY_", "VITE_FIREBASE_PROJECT_ID", "VITE_STREAM_",
-      ]))) {
+      for (const [key, value] of Object.entries(
+        loadEnv(mode, envDir, [
+          "FIREBASE_",
+          "STREAM_",
+          "CLOUDINARY_",
+          "VITE_STREAM_",
+        ]),
+      )) {
         process.env[key] ??= value;
       }
     },
